@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מכין תסריטי רקאפ AI</title>
+<meta name="description" content="כלי ליצירת תסריטי רקאפ לסרטים וסדרות בעזרת Gemini AI">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="logo">🎬 מכין תסריטי רקאפ</div>
+  <nav class="main-nav" id="main-nav">
+    <button data-screen="main" class="nav-btn active">🏠 ראשי</button>
+    <button data-screen="result" class="nav-btn">📄 תוצאה</button>
+    <button data-screen="history" class="nav-btn">🕓 היסטוריה</button>
+    <button data-screen="settings" class="nav-btn">⚙️ הגדרות</button>
+  </nav>
+</header>
+
+<main id="app-main">
+
+  <section id="screen-main" class="screen active">
+    <div class="card">
+      <h2>יצירת תסריט רקאפ חדש</h2>
+      <form id="recap-form">
+        <div class="form-group">
+          <label>סוג תוכן</label>
+          <div class="toggle-group">
+            <button type="button" class="toggle-btn active" data-type="movie">🎬 סרט</button>
+            <button type="button" class="toggle-btn" data-type="episode">📺 פרק מסדרה</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="title-input">שם הסרט / הסדרה</label>
+          <input type="text" id="title-input" placeholder="לדוגמה: Inception">
+        </div>
+
+        <div class="form-group episode-fields" id="episode-fields" style="display:none">
+          <div>
+            <label for="season-input">עונה</label>
+            <input type="number" id="season-input" min="1">
+          </div>
+          <div>
+            <label for="episode-input">פרק</label>
+            <input type="number" id="episode-input" min="1">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="batch-toggle"> 📑 יצירה קבוצתית מקובץ (CSV/TXT)
+          </label>
+          <input type="file" id="batch-file" accept=".csv,.txt" style="display:none">
+          <p class="hint">כל שורה בקובץ = כותר אחד. לפרק מסדרה: "שם,עונה,פרק"</p>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="web-search-toggle" checked> 🔎 אפשר חיפוש אינטרנט (Grounding) למידע עדכני על העלילה
+          </label>
+        </div>
+
+        <button type="submit" class="btn-primary" id="generate-btn">✨ צור רקאפ</button>
+      </form>
+      <div id="generate-progress" class="progress-box" style="display:none"></div>
+    </div>
+  </section>
+
+  <section id="screen-result" class="screen">
+    <div class="card">
+      <h2 id="result-title">📄 תוצאה</h2>
+      <div class="result-stats" id="result-stats"></div>
+      <textarea id="result-textarea" rows="22" placeholder="התסריט שנוצר יופיע כאן..."></textarea>
+      <div class="btn-row">
+        <button id="btn-download-txt" class="btn-secondary">⬇️ הורד TXT</button>
+        <button id="btn-copy" class="btn-secondary">📋 העתק ללוח</button>
+        <button id="btn-save-history" class="btn-secondary">💾 שמור בהיסטוריה</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-history" class="screen">
+    <div class="card">
+      <div class="history-header">
+        <h2>🕓 היסטוריית תסריטים</h2>
+        <div class="btn-row">
+          <button id="btn-export-zip" class="btn-secondary">📦 ייצוא הכל כ-ZIP</button>
+          <button id="btn-clear-history" class="btn-danger">🗑️ נקה היסטוריה</button>
+        </div>
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </div>
+  </section>
+
+  <section id="screen-settings" class="screen">
+    <div class="card">
+      <h2>⚙️ הגדרות</h2>
+      <form id="settings-form">
+        <div class="form-group">
+          <label for="api-key-input">מפתח Gemini API</label>
+          <input type="password" id="api-key-input" placeholder="AIza...">
+          <p class="hint">⚠️ המפתח נשמר רק בדפדפן שלך (localStorage) ונשלח ישירות מהדפדפן אל Google. הוא אינו נשלח לשום שרת אחר. ניתן להשיג מפתח חינמי ב-Google AI Studio.</p>
+        </div>
+        <div class="form-group">
+          <label for="model-input">מודל Gemini</label>
+          <input type="text" id="model-input" value="gemini-3.1-flash-lite">
+          <p class="hint">אם שם המודל ישתנה בעתיד אצל Google, עדכנו כאן.</p>
+        </div>
+        <div class="form-group">
+          <label for="intro-template">פתיחה קבועה (אופציונלי, אפשר להשתמש ב-{{title}})</label>
+          <textarea id="intro-template" rows="3" placeholder="לדוגמה: היי לכולם, וברוכים הבאים לערוץ! היום נצלול לתוך {{title}}..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="cta-template">סיום קבוע / קריאה לפעולה</label>
+          <textarea id="cta-template" rows="4"></textarea>
+        </div>
+        <button type="submit" class="btn-primary">💾 שמור הגדרות</button>
+        <button type="button" id="btn-clear-data" class="btn-danger">🗑️ נקה את כל הנתונים השמורים</button>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast-container"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<script src="js/storage.js" defer></script>
+<script src="js/template-engine.js" defer></script>
+<script src="js/api-gemini.js" defer></script>
+<script src="js/export.js" defer></script>
+<script src="js/ui-settings.js" defer></script>
+<script src="js/ui-history.js" defer></script>
+<script src="js/ui-result.js" defer></script>
+<script src="js/ui-form.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
